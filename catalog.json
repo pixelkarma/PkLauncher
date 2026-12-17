@@ -32,6 +32,14 @@
       "releases": "https://github.com/pixelkarma/nearby/releases",
       "packageId": "app.nearby",
       "versionFormat": "major-minor-patch"
+    },
+    {
+      "name": "Vectrox",
+      "description": "Play the Vectrox arcade game on Android.",
+      "icon": "catalog-icons/vectrox.png",
+      "releases": "https://github.com/pixelkarma/vectrox/releases",
+      "packageId": "com.pixelkarma.vectrox",
+      "versionFormat": "major-minor-patch"
     }
   ]
 }

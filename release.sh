@@ -32,6 +32,7 @@ case "$mode" in
     --dry-run)
         printf 'Would test, build and sign %s (Android version code %s), then publish %s to %s.\n' \
             "$filename" "$code" "$tag" "$repo"
+        printf 'Would then delete older stable GitHub releases and keep their Git tags.\n'
         exit 0 ;;
     --build-only|"") ;;
     *) die "Usage: ./release.sh [--dry-run|--build-only|--bump-only]" ;;
@@ -42,6 +43,29 @@ check_tree() {
         die "Release from main without changing HEAD during the build."
     [[ -z $(git status --porcelain) ]] || die "Commit or stash changes before publishing."
     [[ $(git show "$commit:VERSION") == "$version" ]] || die "Commit VERSION before publishing."
+}
+
+prune_releases() {
+    local latest releases previous previous_code
+    latest=$(gh api "repos/$repo/releases/latest" --jq '
+        select(.draft == false and .prerelease == false)
+        | .tag_name as $tag
+        | select(any(.assets[]; .state == "uploaded" and .name == ("PkLauncher-" + ($tag | ltrimstr("v")) + ".apk")))
+        | .tag_name
+    ') || die "Couldn't verify the latest GitHub release. No older releases were removed."
+    [[ $latest == "$tag" ]] || die "Expected $tag to be the latest release with an APK. No older releases were removed."
+
+    releases=$(gh api --paginate "repos/$repo/releases?per_page=100" \
+        --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name') ||
+        die "Couldn't list older releases. Rerun from the same release commit to retry cleanup."
+    while IFS= read -r previous; do
+        [[ $previous == v* ]] || continue
+        previous_code=$(version_code "${previous#v}") || continue
+        (( previous_code < code )) || continue
+        gh release delete "$previous" --repo "$repo" --yes ||
+            die "Couldn't delete release $previous. Rerun from the same release commit to retry cleanup."
+        printf 'Removed GitHub release %s\n' "$previous"
+    done <<< "$releases"
 }
 
 if [[ -z $mode ]]; then
@@ -131,6 +155,7 @@ status=$(gh release view "$tag" --repo "$repo" --json isDraft --jq .isDraft 2>/d
 case "$status" in
     false)
         printf 'Already published https://github.com/%s/releases/tag/%s\n' "$repo" "$tag"
+        prune_releases
         exit 0 ;;
     "")
         gh release create "$tag" --repo "$repo" --verify-tag --draft \
@@ -156,3 +181,4 @@ case "$apks" in
 esac
 
 gh release edit "$tag" --repo "$repo" --draft=false --latest
+prune_releases
