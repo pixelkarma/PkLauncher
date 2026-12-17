@@ -18,7 +18,8 @@
     <application android:allowBackup="false" android:dataExtractionRules="@xml/backup_rules" android:icon="@mipmap/ic_pklauncher"
         android:label="PkLauncher" android:theme="@style/Theme.PkLauncher"
         android:usesCleartextTraffic="false">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true"
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -1,6 +1,7 @@
 package com.pixelkarma.pklauncher
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -15,20 +16,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
@@ -49,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -65,7 +71,9 @@ internal fun LauncherScreen(
     val state by model.state.collectAsState()
     val launcherPackage = LocalContext.current.packageName
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
-    var settings by remember { mutableStateOf(false) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    val catalogScrollState = rememberLazyListState()
+    BackHandler(enabled = settingsOpen) { settingsOpen = false }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) {
         val notice = state.message ?: return@LaunchedEffect
@@ -95,30 +103,33 @@ internal fun LauncherScreen(
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text("PkLauncher", fontWeight = FontWeight.SemiBold) },
+                    title = { Text(if (settingsOpen) "Settings" else "PkLauncher", fontWeight = FontWeight.SemiBold) },
                     navigationIcon = {
-                        TextButton(onClick = model::refresh, enabled = !state.refreshing) {
-                            Text("Refresh")
+                        if (settingsOpen) {
+                            TextButton(onClick = { settingsOpen = false }) { Text("Back") }
+                        } else {
+                            TextButton(onClick = model::refresh, enabled = !state.refreshing) {
+                                Text("Refresh")
+                            }
                         }
                     },
                     actions = {
-                        Box {
-                            TextButton(onClick = { settings = true }) { Text("Settings") }
-                            DropdownMenu(expanded = settings, onDismissRequest = { settings = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(if (state.notifications) "Turn off update alerts" else "Turn on update alerts") },
-                                    onClick = {
-                                        settings = false
-                                        onNotifications(!state.notifications)
-                                    },
-                                )
-                            }
+                        if (!settingsOpen) {
+                            TextButton(onClick = { settingsOpen = true }) { Text("Settings") }
                         }
                     },
                 )
             },
             snackbarHost = { SnackbarHost(snackbar) },
         ) { insets ->
+            if (settingsOpen) {
+                SettingsScreen(
+                    notifications = state.notifications,
+                    onNotifications = onNotifications,
+                    modifier = Modifier.padding(insets),
+                )
+                return@Scaffold
+            }
             val updates = state.entries.count { it.hasUpdate }
             val installed = state.entries.count { it.installed != null }
             val entries = when (filter) {
@@ -128,6 +139,7 @@ internal fun LauncherScreen(
             }
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(insets),
+                state = catalogScrollState,
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -187,6 +199,26 @@ internal fun LauncherScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    notifications: Boolean,
+    onNotifications: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        ListItem(
+            headlineContent = { Text("Update alerts") },
+            supportingContent = { Text("Notify me when installed apps have updates.") },
+            trailingContent = { Switch(checked = notifications, onCheckedChange = null) },
+            modifier = Modifier.toggleable(
+                value = notifications,
+                role = Role.Switch,
+                onValueChange = onNotifications,
+            ),
+        )
     }
 }
 
