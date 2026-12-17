@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "apps": [
+    {
+      "name": "PkLauncher",
+      "description": "Download, install, and update your PixelKarma Android apps.",
+      "icon": "artwork/appicon.png",
+      "releases": "https://github.com/pixelkarma/PkLauncher/releases",
+      "packageId": "com.pixelkarma.pklauncher",
+      "versionFormat": "major-minor-patch"
+    },
+    {
+      "name": "PicPop",
+      "description": "Edit photos and create designs with layers, masks, text, and effects.",
+      "icon": "catalog-icons/picpop.png",
+      "releases": "https://github.com/pixelkarma/picpop/releases",
+      "packageId": "com.pixelkarma.picpop",
+      "versionFormat": "major-minor"
+    },
+    {
+      "name": "Launcher",
+      "description": "A text-based Android home screen with folders, themes, and a customizable clock.",
+      "icon": "catalog-icons/launcher.png",
+      "releases": "https://github.com/pixelkarma/launcher/releases",
+      "packageId": "com.pixelkarma.launcher",
+      "versionFormat": "major-minor-patch"
+    },
+    {
+      "name": "Nearby",
+      "description": "Send files and messages between devices on the same local network.",
+      "icon": "catalog-icons/nearby.png",
+      "releases": "https://github.com/pixelkarma/nearby/releases",
+      "packageId": "app.nearby",
+      "versionFormat": "major-minor-patch"
+    }
+  ]
+}
