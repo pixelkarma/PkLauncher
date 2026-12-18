@@ -56,6 +56,14 @@
       "releases": "https://github.com/pixelkarma/PkFiles/releases",
       "packageId": "com.pixelkarma.pkfiles",
       "versionFormat": "major-minor-patch"
+    },
+    {
+      "name": "PkGallery",
+      "description": "Browse and edit photos with a resizable grid, favorites, and RAW support.",
+      "icon": "catalog-icons/pkgallery.png",
+      "releases": "https://github.com/pixelkarma/PkGallery/releases",
+      "packageId": "com.pixelkarma.pkgallery",
+      "versionFormat": "major-minor-patch"
     }
   ]
 }
