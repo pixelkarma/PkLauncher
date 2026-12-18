@@ -48,6 +48,14 @@
       "releases": "https://github.com/pixelkarma/camera/releases",
       "packageId": "com.pixelkarma.camera",
       "versionFormat": "major-minor-patch"
+    },
+    {
+      "name": "PkFiles",
+      "description": "A dual-pane file manager for Android.",
+      "icon": "catalog-icons/pkfiles.png",
+      "releases": "https://github.com/pixelkarma/PkFiles/releases",
+      "packageId": "com.pixelkarma.pkfiles",
+      "versionFormat": "major-minor-patch"
     }
   ]
 }
