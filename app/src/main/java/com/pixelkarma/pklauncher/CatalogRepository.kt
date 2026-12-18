@@ -113,14 +113,15 @@ internal class CatalogRepository(private val context: Context) {
     suspend fun icon(app: CatalogApp): Bitmap? = withContext(Dispatchers.IO) {
         val cached = AtomicFile(File(context.cacheDir, "icons/${app.icon.substringAfterLast('/')}"))
         val bundled = runCatching {
-            val source = if (app.icon == "artwork/appicon.png") {
-                context.resources.openRawResource(R.mipmap.pklauncher_artwork)
+            if (app.icon == "artwork/appicon.png") {
+                decodeIcon { options ->
+                    BitmapFactory.decodeResource(context.resources, R.mipmap.pklauncher_artwork, options)
+                }
             } else {
-                context.assets.open(app.icon)
+                context.assets.open(app.icon).use { decodeIcon(it.readBytes()) }
             }
-            source.use { it.readBytes() }
         }.getOrNull()
-        if (bundled != null) return@withContext decodeIcon(bundled)
+        if (bundled != null) return@withContext bundled
         runCatching { decodeIcon(cached.read()) }.getOrNull()?.let { return@withContext it }
         runCatching {
             val bytes = get(catalogBase + app.icon, MAX_ICON)
@@ -276,13 +277,17 @@ internal class CatalogRepository(private val context: Context) {
     private fun fileFor(app: CatalogApp, release: Release): File =
         File(downloads, "${app.packageId}-${release.id}-${release.versionCode}.apk")
 
-    private fun decodeIcon(bytes: ByteArray): Bitmap? {
+    private fun decodeIcon(bytes: ByteArray): Bitmap? = decodeIcon { options ->
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    }
+
+    private fun decodeIcon(decode: (BitmapFactory.Options) -> Bitmap?): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        decode(bounds)
         if (bounds.outWidth !in 1..4096 || bounds.outHeight !in 1..4096) return null
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 256) sample *= 2
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
+        return decode(BitmapFactory.Options().apply {
             inSampleSize = sample
         })
     }
