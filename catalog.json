@@ -52,7 +52,7 @@
     {
       "name": "PkFiles",
       "description": "A dual-pane file manager for Android.",
-      "icon": "catalog-icons/pkfiles.png",
+      "icon": "catalog-icons/pkfiles-0_1_6.png",
       "releases": "https://github.com/pixelkarma/PkFiles/releases",
       "packageId": "com.pixelkarma.pkfiles",
       "versionFormat": "major-minor-patch"
