@@ -1,9 +1,7 @@
 package com.pixelkarma.pklauncher
 
-import android.Manifest
 import android.app.Application
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -25,10 +23,6 @@ class MainActivity : ComponentActivity() {
     private val install = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         model.refreshInstalled()
     }
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        model.setNotifications(granted)
-        if (!granted) model.message("Android notification permission is off.")
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,14 +42,8 @@ class MainActivity : ComponentActivity() {
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
                     }
                 },
-                onNotifications = { enabled ->
-                    if (enabled && Build.VERSION.SDK_INT >= 33) {
-                        askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else model.setNotifications(enabled)
-                },
             )
         }
-        if (UpdateJob.enabled(this)) UpdateJob.setEnabled(this, true)
     }
 
     override fun onResume() {
@@ -70,12 +58,11 @@ internal data class CatalogState(
     val progress: Map<String, Float> = emptyMap(),
     val catalogIssue: String? = null,
     val message: String? = null,
-    val notifications: Boolean = false,
 )
 
 internal class CatalogModel(application: Application) : AndroidViewModel(application) {
     val repository = CatalogRepository(application)
-    val state = MutableStateFlow(CatalogState(notifications = UpdateJob.enabled(application)))
+    val state = MutableStateFlow(CatalogState())
     private var refreshJob: Job? = null
 
     init { refresh() }
@@ -139,11 +126,6 @@ internal class CatalogModel(application: Application) : AndroidViewModel(applica
                 state.update { it.copy(progress = it.progress - id, entries = it.entries.map(::refreshed)) }
             }
         }
-    }
-
-    fun setNotifications(enabled: Boolean) {
-        UpdateJob.setEnabled(getApplication(), enabled)
-        state.update { it.copy(notifications = enabled) }
     }
 
     fun message(text: String?) {
