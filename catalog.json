@@ -30,7 +30,7 @@
       "description": "Send files and messages between devices on the same local network.",
       "icon": "catalog-icons/nearby.png",
       "releases": "https://github.com/pixelkarma/nearby/releases",
-      "packageId": "app.nearby",
+      "packageId": "com.pixelkarma.nearby",
       "versionFormat": "major-minor-patch"
     },
     {
