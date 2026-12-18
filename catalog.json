@@ -44,7 +44,7 @@
     {
       "name": "PkCamera",
       "description": "A basic camera.",
-      "icon": "catalog-icons/pkcamera.png",
+      "icon": "catalog-icons/pkcamera-smile.png",
       "releases": "https://github.com/pixelkarma/pkcamera/releases",
       "packageId": "com.pixelkarma.camera",
       "versionFormat": "major-minor-patch"
