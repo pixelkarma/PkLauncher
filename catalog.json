@@ -18,11 +18,11 @@
       "versionFormat": "major-minor"
     },
     {
-      "name": "Launcher",
+      "name": "PkRocket",
       "description": "A text-based Android home screen with folders, themes, and a customizable clock.",
-      "icon": "catalog-icons/launcher.png",
-      "releases": "https://github.com/pixelkarma/launcher/releases",
-      "packageId": "com.pixelkarma.launcher",
+      "icon": "catalog-icons/pkrocket.png",
+      "releases": "https://github.com/pixelkarma/pkrocket/releases",
+      "packageId": "com.pixelkarma.pkrocket",
       "versionFormat": "major-minor-patch"
     },
     {
@@ -45,7 +45,7 @@
       "name": "PkCamera",
       "description": "A basic camera.",
       "icon": "catalog-icons/pkcamera.png",
-      "releases": "https://github.com/pixelkarma/camera/releases",
+      "releases": "https://github.com/pixelkarma/pkcamera/releases",
       "packageId": "com.pixelkarma.camera",
       "versionFormat": "major-minor-patch"
     },

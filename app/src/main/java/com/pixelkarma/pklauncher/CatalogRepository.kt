@@ -55,7 +55,9 @@ internal data class AppEntry(
 }
 
 internal class CatalogRepository(private val context: Context) {
-    private val catalogFile = AtomicFile(File(context.filesDir, "catalog.json"))
+    private val bundledCatalog by lazy { context.assets.open("catalog.json").use { it.readBytes() } }
+    private val bundledRevision by lazy { catalogRevision(bundledCatalog) }
+    private val catalogFile by lazy { AtomicFile(File(context.filesDir, "catalog-$bundledRevision.json")) }
     private val downloads = File(context.filesDir, "downloads")
     private val cache = File(context.filesDir, "release-cache")
     private val packages = context.packageManager
@@ -67,7 +69,7 @@ internal class CatalogRepository(private val context: Context) {
             refreshLock.withLock {
                 var catalogIssue: String? = null
                 val apps = try {
-                    val bytes = get("${catalogBase}catalog.json", MAX_JSON)
+                    val bytes = get("${catalogBase}catalog.json?bundled=$bundledRevision", MAX_JSON, revalidate = true)
                     parseCatalog(bytes).also { catalogFile.write(bytes) }
                 } catch (e: Exception) {
                     currentCoroutineContext().ensureActive()
@@ -245,7 +247,7 @@ internal class CatalogRepository(private val context: Context) {
 
     private fun readCatalog(): List<CatalogApp> =
         runCatching { parseCatalog(catalogFile.read()) }.getOrElse {
-            context.assets.open("catalog.json").use { parseCatalog(it.readBytes()) }
+            parseCatalog(bundledCatalog)
         }
 
     private fun parseCatalog(bytes: ByteArray): List<CatalogApp> {
@@ -285,7 +287,7 @@ internal class CatalogRepository(private val context: Context) {
         })
     }
 
-    private fun get(url: String, limit: Int): ByteArray = open(url) { stream ->
+    private fun get(url: String, limit: Int, revalidate: Boolean = false): ByteArray = open(url, revalidate) { stream ->
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(8192)
         while (true) {
@@ -297,7 +299,7 @@ internal class CatalogRepository(private val context: Context) {
         output.toByteArray()
     }
 
-    private fun <T> open(start: String, read: (InputStream) -> T): T {
+    private fun <T> open(start: String, revalidate: Boolean = false, read: (InputStream) -> T): T {
         var url = URL(start)
         repeat(5) {
             check(url.protocol == "https" && (
@@ -309,6 +311,10 @@ internal class CatalogRepository(private val context: Context) {
                 connection.instanceFollowRedirects = false
                 connection.connectTimeout = 10_000
                 connection.readTimeout = 20_000
+                if (revalidate) {
+                    connection.useCaches = false
+                    connection.setRequestProperty("Cache-Control", "no-cache")
+                }
                 if (url.host == "api.github.com") {
                     connection.setRequestProperty("Accept", "application/vnd.github+json")
                 }
@@ -353,3 +359,6 @@ internal class CatalogRepository(private val context: Context) {
         val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*([.][A-Za-z][A-Za-z0-9_]*)+")
     }
 }
+
+internal fun catalogRevision(bytes: ByteArray): String =
+    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
