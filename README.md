@@ -1,6 +1,6 @@
 # PkLauncher
 
-PkLauncher is a Kotlin Android app for installing and updating PixelKarma apps on GrapheneOS and other Android devices running Android 10 or later. It uses Material 3 and pulls APKs from GitHub Releases. The catalog includes PicPop, Launcher, Nearby, Vectrox, and PkLauncher itself.
+PkLauncher is a Kotlin Android app for installing and updating PixelKarma apps on GrapheneOS and other Android devices running Android 10 or later. It uses Material 3 and pulls APKs from GitHub Releases. The catalog includes PicPop, Launcher, Nearby, Vectrox, PkCamera, and PkLauncher itself.
 
 Get the APK from [GitHub Releases](https://github.com/pixelkarma/PkLauncher/releases/latest). In PkLauncher, tap **Download**, then **Install**. Android handles installation and may ask you to allow installs from PkLauncher.
 

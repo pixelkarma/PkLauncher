@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -231,9 +232,10 @@ private fun AppCard(
     onDownload: () -> Unit,
     onInstall: () -> Unit,
 ) {
+    val installed = entry.installed
     ElevatedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
                 Box(
                     Modifier.size(54.dp).clip(RoundedCornerShape(15.dp))
                         .background(MaterialTheme.colorScheme.primaryContainer),
@@ -247,14 +249,26 @@ private fun AppCard(
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(entry.app.name, style = MaterialTheme.typography.titleLarge)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(entry.app.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        if (installed != null && onOpen != null) {
+                            OutlinedButton(
+                                onClick = onOpen,
+                                modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 28.dp),
+                                contentPadding = PaddingValues(horizontal = 9.dp),
+                            ) {
+                                Text("Open", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
                     Text(entry.app.description, style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            val installed = entry.installed
             val release = entry.release
-            val canOpen = installed != null && onOpen != null
             val versionText = when {
                 installed != null && entry.hasUpdate -> "Installed ${installed.versionName} · Update ${release?.versionName}"
                 installed != null -> "Installed ${installed.versionName ?: installed.longVersionCode}"
@@ -272,16 +286,12 @@ private fun AppCard(
                 Text(if (progress < 0f || progress >= 1f) "Verifying APK…"
                 else "Downloading ${(progress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
             }
-            if (canOpen || entry.canDownload) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                    if (canOpen) OutlinedButton(onClick = checkNotNull(onOpen)) { Text("Open") }
-                    if (entry.canDownload) {
-                        Button(
-                            onClick = if (entry.ready) onInstall else onDownload,
-                            enabled = progress == null,
-                        ) { Text(if (entry.ready) "Install" else "Download") }
-                    }
-                }
+            if (entry.canDownload) {
+                Button(
+                    onClick = if (entry.ready) onInstall else onDownload,
+                    enabled = progress == null,
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text(if (entry.ready) "Install" else "Download") }
             }
         }
     }
