@@ -72,6 +72,14 @@
       "releases": "https://github.com/pixelkarma/PkPad/releases",
       "packageId": "com.pixelkarma.pkpad",
       "versionFormat": "major-minor-patch"
+    },
+    {
+      "name": "PkClock",
+      "description": "Set one-time alarms, weekly reminders, and naps with custom sounds and snooze limits.",
+      "icon": "catalog-icons/pkclock.png",
+      "releases": "https://github.com/pixelkarma/PkClock/releases",
+      "packageId": "com.pixelkarma.pkclock",
+      "versionFormat": "major-minor-patch"
     }
   ]
 }
