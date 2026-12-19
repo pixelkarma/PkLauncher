@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -46,9 +46,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -64,6 +65,8 @@ internal fun LauncherScreen(
 ) {
     val state by model.state.collectAsState()
     val launcherPackage = LocalContext.current.packageName
+    val configuration = LocalConfiguration.current
+    val logoWidth = minOf(configuration.screenWidthDp, configuration.screenHeightDp).dp / 2
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) {
@@ -91,20 +94,7 @@ internal fun LauncherScreen(
     }
 
     MaterialTheme(colorScheme = colors) {
-        Scaffold(
-            topBar = {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Image(
-                            painter = painterResource(R.drawable.pixelkarma),
-                            contentDescription = "Pixelkarma",
-                            modifier = Modifier.size(width = 102.dp, height = 52.dp),
-                        )
-                    },
-                )
-            },
-            snackbarHost = { SnackbarHost(snackbar) },
-        ) { insets ->
+        Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { insets ->
             val entries = when (filter) {
                 Filter.ALL -> state.entries
                 Filter.INSTALLED -> state.entries.filter { it.installed != null }
@@ -120,6 +110,15 @@ internal fun LauncherScreen(
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    item {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Image(
+                                painter = painterResource(R.drawable.pixelkarma),
+                                contentDescription = "Pixelkarma",
+                                modifier = Modifier.width(logoWidth),
+                            )
+                        }
+                    }
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Filter.entries.forEach { option ->
