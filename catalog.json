@@ -64,6 +64,14 @@
       "releases": "https://github.com/pixelkarma/PkGallery/releases",
       "packageId": "com.pixelkarma.pkgallery",
       "versionFormat": "major-minor-patch"
+    },
+    {
+      "name": "PkPad",
+      "description": "Write notes and calculations side by side with live results.",
+      "icon": "catalog-icons/pkpad.png",
+      "releases": "https://github.com/pixelkarma/PkPad/releases",
+      "packageId": "com.pixelkarma.pkpad",
+      "versionFormat": "major-minor-patch"
     }
   ]
 }
