@@ -200,6 +200,24 @@ internal class CatalogRepository(private val context: Context) {
     }
 
     private fun fetchRelease(app: CatalogApp): Release {
+        val cached = cachedRelease(app)
+        val release = if (System.currentTimeMillis() / 1000 < githubApiRetryAt) {
+            fetchPublicRelease(app, cached)
+        } else {
+            try {
+                fetchApiRelease(app)
+            } catch (e: HttpFailure) {
+                githubApiRetryAt = e.retryAt ?: throw e
+                fetchPublicRelease(app, cached)
+            }
+        }
+        // Preserve downloaded APKs when the same asset is discovered through a different endpoint.
+        return if (cached != null && cached.downloadUrl == release.downloadUrl && cached.size == release.size &&
+            (cached.sha256 == null || release.sha256 == null || cached.sha256 == release.sha256)
+        ) release.copy(id = cached.id, sha256 = release.sha256 ?: cached.sha256) else release
+    }
+
+    private fun fetchApiRelease(app: CatalogApp): Release {
         val endpoint = "https://api.github.com/repos/${app.repository}/releases/latest"
         val json = try {
             JSONObject(get(endpoint, MAX_JSON).decodeToString())
@@ -212,7 +230,30 @@ internal class CatalogRepository(private val context: Context) {
             it.getString("name").endsWith(".apk", ignoreCase = true) && it.optString("state") == "uploaded"
         }
         val asset = apks.singleOrNull() ?: throw ReleaseUnavailable("The release must contain one APK")
-        val tag = Uri.encode(json.getString("tag_name"))
+        val url = asset.getString("browser_download_url")
+        val digest = asset.optString("digest").removePrefix("sha256:").lowercase().takeIf { SHA256.matches(it) }
+        return release(app, Uri.encode(json.getString("tag_name")), asset.getLong("id"), url, asset.getLong("size"), digest)
+    }
+
+    private fun fetchPublicRelease(app: CatalogApp, cached: Release?): Release {
+        val tag = request("${app.releases}/latest", method = "HEAD") { connection ->
+            val page = connection.url
+            val tagPrefix = "/${app.repository}/releases/tag/"
+            check(page.host == "github.com" && page.path.startsWith(tagPrefix, ignoreCase = true)) {
+                "GitHub's latest release page is unavailable"
+            }
+            page.path.substring(tagPrefix.length).also {
+                check(RELEASE_TAG.matches(it) && it != "." && it != "..") { "Unexpected GitHub release tag" }
+            }
+        }
+        val html = get("${app.releases}/expanded_assets/$tag", MAX_JSON).decodeToString()
+        val apk = publicReleaseApk(html, app.repository, tag) ?: throw IOException("Couldn't read the release APK from GitHub")
+        val size = cached?.takeIf { it.downloadUrl == apk.url && it.sha256 == apk.sha256 }?.size
+            ?: request(apk.url, method = "HEAD") { it.contentLengthLong }
+        return release(app, tag, apk.sha256.take(15).toLong(16), apk.url, size, apk.sha256)
+    }
+
+    private fun release(app: CatalogApp, tag: String, id: Long, url: String, size: Long, digest: String?): Release {
         val versionName = try {
             get("https://raw.githubusercontent.com/${app.repository}/refs/tags/$tag/VERSION", 1024)
                 .decodeToString().trim()
@@ -227,14 +268,10 @@ internal class CatalogRepository(private val context: Context) {
         } catch (e: IllegalStateException) {
             throw ReleaseUnavailable(e.message ?: "Invalid VERSION file")
         }
-        val url = asset.getString("browser_download_url")
         val expectedPrefix = "https://github.com/${app.repository}/releases/download/"
         check(url.startsWith(expectedPrefix, ignoreCase = true)) { "Unexpected GitHub download URL" }
-        val size = asset.getLong("size")
         check(size in 1..MAX_APK) { "Unsupported APK size" }
-        val digest = asset.optString("digest").removePrefix("sha256:")
-            .lowercase().takeIf { SHA256.matches(it) }
-        return Release(asset.getLong("id"), versionName, code, url, size, digest)
+        return Release(id, versionName, code, url, size, digest)
     }
 
     private fun cachedRelease(app: CatalogApp): Release? = runCatching {
@@ -304,7 +341,12 @@ internal class CatalogRepository(private val context: Context) {
         output.toByteArray()
     }
 
-    private fun <T> open(start: String, revalidate: Boolean = false, read: (InputStream) -> T): T {
+    private fun <T> open(start: String, revalidate: Boolean = false, read: (InputStream) -> T): T =
+        request(start, revalidate) { it.inputStream.use(read) }
+
+    private fun <T> request(
+        start: String, revalidate: Boolean = false, method: String = "GET", read: (HttpsURLConnection) -> T,
+    ): T {
         var url = URL(start)
         repeat(5) {
             check(url.protocol == "https" && (
@@ -314,6 +356,7 @@ internal class CatalogRepository(private val context: Context) {
             val connection = url.openConnection() as HttpsURLConnection
             try {
                 connection.instanceFollowRedirects = false
+                connection.requestMethod = method
                 connection.connectTimeout = 10_000
                 connection.readTimeout = 20_000
                 if (revalidate) {
@@ -324,9 +367,16 @@ internal class CatalogRepository(private val context: Context) {
                     connection.setRequestProperty("Accept", "application/vnd.github+json")
                 }
                 when (val code = connection.responseCode) {
-                    in 200..299 -> return connection.inputStream.use(read)
+                    in 200..299 -> return read(connection)
                     in 300..399 -> url = URL(url, connection.getHeaderField("Location") ?: error("Invalid redirect"))
-                    else -> throw HttpFailure(code)
+                    else -> {
+                        val retryAt = if (url.host == "api.github.com" && (code == 403 || code == 429)) {
+                            githubRetryAt(System.currentTimeMillis() / 1000,
+                                connection.getHeaderField("Retry-After"), connection.getHeaderField("X-RateLimit-Reset"),
+                                connection.getHeaderField("X-RateLimit-Remaining"))
+                        } else null
+                        throw HttpFailure(code, retryAt)
+                    }
                 }
             } finally {
                 connection.disconnect()
@@ -348,7 +398,7 @@ internal class CatalogRepository(private val context: Context) {
         }
     }
 
-    private class HttpFailure(val code: Int) : IOException("GitHub returned HTTP $code")
+    private class HttpFailure(val code: Int, val retryAt: Long?) : IOException("GitHub returned HTTP $code")
     private class ReleaseUnavailable(message: String) : IOException(message)
 
     private companion object {
@@ -357,10 +407,12 @@ internal class CatalogRepository(private val context: Context) {
         const val MAX_ICON = 1024 * 1024
         const val MAX_APK = 2L * 1024 * 1024 * 1024
         val refreshLock = Mutex()
+        var githubApiRetryAt = 0L // Protected by refreshLock.
         val diskLock = Any()
         val ICON = Regex("artwork/appicon[.]png|catalog-icons/[A-Za-z0-9_-]+[.](png|webp|jpg)")
         val SHA256 = Regex("[a-f0-9]{64}")
         val RELEASES = Regex("https://github[.]com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+/releases")
+        val RELEASE_TAG = Regex("[A-Za-z0-9._%+\\-]+")
         val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*([.][A-Za-z][A-Za-z0-9_]*)+")
     }
 }
