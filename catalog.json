@@ -80,6 +80,14 @@
       "releases": "https://github.com/pixelkarma/PkClock/releases",
       "packageId": "com.pixelkarma.pkclock",
       "versionFormat": "major-minor-patch"
+    },
+    {
+      "name": "PkTask",
+      "description": "Manage quick tasks and projects with checklists, notes and files.",
+      "icon": "catalog-icons/pktask.png",
+      "releases": "https://github.com/pixelkarma/PkTask/releases",
+      "packageId": "com.pixelkarma.pktask",
+      "versionFormat": "major-minor-patch"
     }
   ]
 }
